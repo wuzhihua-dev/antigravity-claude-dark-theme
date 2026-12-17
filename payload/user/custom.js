@@ -442,11 +442,11 @@ html[data-ag-theme-mode="dark"] .surface-composer-card:focus-within {
   box-shadow: none !important;
 }
 
-/* Retina 高清 Canvas 弹簧粒子微动效容器（18x18 与 14px 正文和 13px 规划图标齐平协调） */
+/* Retina 高清 Canvas 弹簧粒子微动效容器（16x16 原版 corner-dots 比例刚好齐平 14px 字高） */
 html[data-ag-theme-mode="dark"] .ag-claude-canvas-spinner {
   display: inline-block !important;
-  width: 18px !important;
-  height: 18px !important;
+  width: 16px !important;
+  height: 16px !important;
   margin-right: 7px !important;
   flex: 0 0 auto !important;
   vertical-align: middle !important;
@@ -496,7 +496,7 @@ html[data-ag-theme-mode="dark"] [data-ag-claude-trail="1"] {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-left: 25px;
+  padding-left: 23px;
   margin-top: 4px;
   max-width: 100%;
   user-select: none;
@@ -596,7 +596,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   // - 全部 6 种官方语义形态 + 精确缓动 + seam -> out -> hub -> in -> loop 状态机
   // - 额外补齐跨 React 卸载/重挂的状态接力：旧行卸载后 1.5s 内新行挂起自动从旧姿态 out -> hub -> in，彻底杜绝突兀硬切
   // ============================================================================
-  const SIZE = 18;
+  const SIZE = 16;
   const VIEWBOX = 48;
   const SCALE = SIZE / VIEWBOX;
   const TAU = 2 * Math.PI;

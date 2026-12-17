@@ -48,7 +48,7 @@ node /tmp/antigravity-claude-dark-theme/install.mjs --uninstall
 
 | 想调整的项目 | 位置 / 参数 |
 | --- | --- |
-| 动效图标尺寸 | `SIZE = 18` 与 `.ag-claude-canvas-spinner` 的 `width / height` |
+| 动效图标尺寸 | `SIZE = 16` 与 `.ag-claude-canvas-spinner` 的 `width / height` |
 | 对话区全局字号 | `font-size: 14px !important` |
 | 规划进行中圆环转速 | `ag-claude-plan-spin 2.0s` |
 | 左下角 `5h / 7d` 额度条 | `~/.gemini/antigravity/theme-patch/user/config.json` 中 `modules.quotaBar` |
