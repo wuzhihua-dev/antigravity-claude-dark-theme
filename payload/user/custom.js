@@ -736,15 +736,44 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     return best;
   }
 
-  // 根据语义文本自动映射到 Claude 6 种官方 WorkingMark 状态
+  // 优先按真实工具名精确映射到 Claude 原版 6 种状态：
+  //   think   : 思考、等第一个回复
+  //   default : 输出文字、无具体类别
+  //   read    : 读文件、搜索代码
+  //   search  : 联网搜索
+  //   code    : 运行命令
+  //   write   : 改文件
+  function classifyToolName(toolName) {
+    const n = String(toolName || '').trim().toLowerCase();
+    if (!n || n === 'update_focus' || n === 'update_steps') return null;
+    if (/^(search_web|web_search|read_url_content|fetch_url|browse_web)$|web_search|search_web/.test(n)) return 'search';
+    if (/^(read_file|view_file|view_file_outline|view_code_item|grep_search|find_by_name|list_dir|list_resources|read_resource|search_marketplace|glob|grep|ripgrep)$/.test(n)) {
+      return 'read';
+    }
+    if (/^(edit_file|write_file|write_to_file|replace_file_content|multi_replace_file_content|patch_file)$/.test(n)) {
+      return 'write';
+    }
+    if (/^(run_command|command_status|send_command_input|run_workflow|execute_command|bash|shell)$/.test(n)) {
+      return 'code';
+    }
+    return 'default';
+  }
+
+  // 文案兜底映射（与 Claude 原版 6 态严格对齐）
   function classifyActionState(text, fallback) {
     const s = String(text || '').trim();
-    if (!s) return fallback || 'think';
-    if (/\b(search|find|grep|query|web|fetch|lookup|research)\b|搜索|检索|调研|查找/i.test(s)) return 'search';
-    if (/\b(read|view|inspect|check|list|analyz|audit|sampl|measur|probe|explor|compar)\b|读取|查看|排查|核对|检查|采样|分析|量/i.test(s)) return 'read';
-    if (/\b(writ|edit|updat|creat|patch|sav|format|synthesiz|summar|implement|compos|draft|generat|port)\b|写入|修改|编辑|更新|生成|汇总|总结|实现|移植/i.test(s)) return 'write';
-    if (/\b(run|exec|build|test|verif|inject|install|deploy|compil|shell|command|terminal|script|captur)\b|运行|执行|验证|注入|编译|测试|截图/i.test(s)) return 'code';
-    if (/\b(think|reason|ponder|plan)\b|思考|规划/i.test(s)) return 'think';
+    if (!s) return fallback || 'default';
+    // 1) 联网搜索 -> search
+    if (/\b(web|internet|online|google|url|http|fetch\w*|brows\w*|search_web)\b|联网|网页|网上搜|搜索引擎/i.test(s)) return 'search';
+    // 2) 改文件 -> write
+    if (/\b(edit\w*|writ\w*|wrote|patch\w*|modif\w*|rewrit\w*|save file|create file|update file)\b|改文件|写文件|写入|修改文件|编辑文件/i.test(s)) return 'write';
+    // 3) 读文件、搜索代码 -> read
+    if (/\b(read\w*|view\w*|inspect\w*|check\w*|list\w*|analyz\w*|audit\w*|sampl\w*|measur\w*|prob\w*|explor\w*|compar\w*|grep\w*|find\w*|search\w*|glob|lookup|scan\w*)\b|读取|查看|排查|核对|检查|采样|分析|搜索代码|搜代码|查找|检索/i.test(s)) return 'read';
+    // 4) 运行命令 -> code
+    if (/\b(run\w*|exec\w*|build\w*|test\w*|verif\w*|inject\w*|install\w*|deploy\w*|compil\w*|shell|command\w*|terminal|script\w*|npm|node|git|bash|zsh)\b|运行|执行|命令|验证|注入|编译|测试/i.test(s)) return 'code';
+    // 5) 思考、等第一个回复 -> think
+    if (/\b(think\w*|reason\w*|ponder\w*|plan\w*|prepar\w*)\b|思考|规划|准备/i.test(s)) return 'think';
+    // 6) 输出文字、无具体类别 -> default
     return fallback || 'default';
   }
 
@@ -948,6 +977,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
 
     const turnKey = `${lastUserIdx}:${turnStartMs}`;
     let liveActionState = 'think';
+    let activeToolState = null;
     for (let i = startIdx + 1; i < steps.length; i++) {
       const s = steps[i];
       if (!s || !s.step) continue;
@@ -969,21 +999,35 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
         tokens += streamed;
       }
 
+      if (s.step.case === 'generic' && s.status === 2) {
+        const tn = s.metadata && s.metadata.toolCall && s.metadata.toolCall.name;
+        const byTool = classifyToolName(tn);
+        if (byTool) activeToolState = byTool;
+      }
+
       if (i === steps.length - 1) {
         if (s.step.case === 'plannerResponse' && s.step.value) {
           const v = s.step.value;
           if (v.response && v.response.length > 0) {
-            liveActionState = 'write';
+            liveActionState = 'default';
           } else {
             liveActionState = 'think';
           }
-        } else if (s.metadata && (s.metadata.toolSummary || s.metadata.toolAction)) {
-          liveActionState = classifyActionState(s.metadata.toolSummary || s.metadata.toolAction, 'code');
+        } else {
+          const tn = s.metadata && s.metadata.toolCall && s.metadata.toolCall.name;
+          const byTool = classifyToolName(tn);
+          if (byTool) {
+            liveActionState = byTool;
+          } else if (s.metadata && (s.metadata.toolSummary || s.metadata.toolAction)) {
+            liveActionState = classifyActionState(s.metadata.toolSummary || s.metadata.toolAction, 'default');
+          } else {
+            liveActionState = 'default';
+          }
         }
       }
     }
 
-    return { tokens, turnKey, turnStartMs, liveActionState };
+    return { tokens, turnKey, turnStartMs, liveActionState, activeToolState };
   }
 
   function formatTokens(n) {
@@ -1097,9 +1141,12 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
           const p = inst.canvas.parentElement;
           const shEl = p && p.querySelector('.animate-shimmer-text');
           const shTxt = shEl ? shEl.textContent || '' : '';
-          setSpinnerState(inst, classifyActionState(shTxt, 'code'));
-          if (!inst.timerEl || !inst.timerEl.isConnected) continue;
           const isThinkingLine = /^Thinking|^正在思考/i.test(shTxt.trim());
+          const nextToolState = isThinkingLine
+            ? 'think'
+            : (telemetry.activeToolState || classifyActionState(shTxt, 'default'));
+          setSpinnerState(inst, nextToolState);
+          if (!inst.timerEl || !inst.timerEl.isConnected) continue;
           const alreadyHasTime =
             /\b\d+\s*[smh]\b/i.test(shTxt) ||
             /\d+\s*[秒分]/.test(shTxt) ||
@@ -1203,7 +1250,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       if (parent.querySelector('[data-ag-claude-svg="1"]')) continue;
       const shTxt = (sh.textContent || '').trim();
       const isThinkingLine = /^Thinking|^正在思考/i.test(shTxt);
-      const initState = classifyActionState(shTxt, isThinkingLine ? 'think' : 'code');
+      const initState = classifyActionState(shTxt, isThinkingLine ? 'think' : 'default');
       const sp = createCanvasSpinner(initState, true);
       const alreadyHasTime =
         /\b\d+\s*[smh]\b/i.test(shTxt) ||
