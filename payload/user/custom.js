@@ -471,8 +471,54 @@ html[data-ag-theme-mode="dark"] .ag-claude-step-timer {
   flex-shrink: 0 !important;
 }
 
+html[data-ag-theme-mode="dark"] [data-testid="agent-loading"][data-ag-claude-live="1"] {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+}
+
 html[data-ag-theme-mode="dark"] [data-testid="agent-loading"][data-ag-claude-live="1"] > .animate-shimmer-text {
   display: none !important;
+}
+
+@keyframes ag-claude-trail-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-ag-theme-mode="dark"] [data-ag-claude-trail="1"] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 25px;
+  margin-top: 4px;
+  max-width: 100%;
+  user-select: none;
+}
+
+html[data-ag-theme-mode="dark"] [data-ag-claude-trail="1"]:empty {
+  display: none;
+}
+
+html[data-ag-theme-mode="dark"] [data-ag-claude-trail-item="1"] {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6E6E70;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 580px;
+  animation: ag-claude-trail-in 200ms ease-out both;
+}
+
+html[data-ag-theme-mode="dark"] [data-ag-claude-trail-item="1"]:last-child {
+  color: #969698;
 }
 
 html[data-ag-theme-mode="dark"] [data-ag-claude-status="1"] {
@@ -867,6 +913,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     };
   }
 
+
   const activeCanvases = new Set();
   const loadingStateMap = new WeakMap();
   let animRaf = 0;
@@ -883,6 +930,40 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     }
     const other = str.length - cjk;
     return Math.ceil(cjk * 1.15 + other / 3.8);
+  }
+
+  const stepLabelCache = new Map();
+  let stepLabelCacheTurn = '';
+
+  function shortBasename(p) {
+    if (!p) return '';
+    const norm = String(p).replace(/\\/g, '/');
+    const parts = norm.split('/').filter(Boolean);
+    return parts.length > 0 ? parts[parts.length - 1] : norm;
+  }
+
+  function formatToolTrailLabel(s) {
+    const name = s && s.metadata && s.metadata.toolCall && s.metadata.toolCall.name;
+    if (!name || name === 'update_focus' || name === 'update_steps') return '';
+    const args = (s.step && s.step.value && s.step.value.args) || {};
+    const pathVal = args.Path || args.path || args.file || args.ScriptPath;
+    if (name === 'read_file') return pathVal ? `Read ${shortBasename(pathVal)}` : 'Read file';
+    if (name === 'edit_file') return pathVal ? `Edited ${shortBasename(pathVal)}` : 'Edited file';
+    if (name === 'write_file') return pathVal ? `Wrote ${shortBasename(pathVal)}` : 'Wrote file';
+    if (name === 'run_command') {
+      const sum = args.toolSummary || (args.CommandLine ? String(args.CommandLine).split(/\r?\n/)[0].trim().slice(0, 56) : '');
+      return sum ? `Ran ${sum}` : 'Ran command';
+    }
+    if (name === 'search_web') {
+      const q = args.query ? String(args.query).trim().slice(0, 52) : '';
+      return q ? `Searched "${q}"` : 'Searched web';
+    }
+    if (name === 'invoke_subagent') {
+      const role = args.Role || args.TypeName || '';
+      return role ? `Delegated · ${role}` : 'Delegated subagent';
+    }
+    if (s.metadata && s.metadata.toolSummary) return String(s.metadata.toolSummary).trim().slice(0, 64);
+    return name.replace(/_/g, ' ');
   }
 
   function readLiveTurnTelemetry(anchorEl) {
@@ -920,7 +1001,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       }
       if (steps) break;
     }
-    if (!steps || steps.length === 0) return { tokens: 0, turnKey: '', turnStartMs: 0 };
+    if (!steps || steps.length === 0) return { tokens: 0, turnKey: '', turnStartMs: 0, liveActionState: 'think', trail: [] };
 
     let lastUserIdx = -1;
     for (let i = steps.length - 1; i >= 0; i--) {
@@ -944,7 +1025,14 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       }
     }
 
+    const turnKey = `${lastUserIdx}:${turnStartMs}`;
+    if (turnKey !== stepLabelCacheTurn) {
+      stepLabelCache.clear();
+      stepLabelCacheTurn = turnKey;
+    }
+
     let liveActionState = 'think';
+    const trail = [];
     for (let i = startIdx + 1; i < steps.length; i++) {
       const s = steps[i];
       if (!s || !s.step) continue;
@@ -965,6 +1053,19 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
         }
         tokens += streamed;
       }
+
+      if (s.step.case === 'generic') {
+        const cacheKey = String(i);
+        const liveLabel = formatToolTrailLabel(s);
+        const prevLabel = stepLabelCache.get(cacheKey) || '';
+        const bestLabel =
+          liveLabel && (!prevLabel || liveLabel.length >= prevLabel.length) ? liveLabel : prevLabel;
+        if (bestLabel) {
+          stepLabelCache.set(cacheKey, bestLabel);
+          trail.push({ key: cacheKey, text: bestLabel });
+        }
+      }
+
       if (i === steps.length - 1) {
         if (s.step.case === 'plannerResponse' && s.step.value) {
           const v = s.step.value;
@@ -979,8 +1080,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       }
     }
 
-    const turnKey = `${lastUserIdx}:${turnStartMs}`;
-    return { tokens, turnKey, turnStartMs, liveActionState };
+    return { tokens, turnKey, turnStartMs, liveActionState, trail: trail.slice(-4) };
   }
 
   function formatTokens(n) {
@@ -1087,6 +1187,34 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
           if (smoothDisplayTokens > 0) parts.push(formatTokens(smoothDisplayTokens));
           st.metaEl.textContent = parts.length > 0 ? `${parts.join(' · ')} · ` : '';
         }
+        if (st.trailEl && Array.isArray(telemetry.trail)) {
+          const sig = telemetry.trail.map((x) => `${x.key}:${x.text}`).join('|');
+          if (sig !== st.lastTrailSig) {
+            st.lastTrailSig = sig;
+            const existing = new Map();
+            const children = st.trailEl.children;
+            for (let c = 0; c < children.length; c++) {
+              existing.set(children[c].getAttribute('data-ag-trail-key'), children[c]);
+            }
+            const keepKeys = new Set(telemetry.trail.map((x) => x.key));
+            for (const [k, node] of existing.entries()) {
+              if (!keepKeys.has(k)) node.remove();
+            }
+            for (let t = 0; t < telemetry.trail.length; t++) {
+              const item = telemetry.trail[t];
+              let row = existing.get(item.key);
+              if (!row) {
+                row = document.createElement('div');
+                row.setAttribute('data-ag-claude-trail-item', '1');
+                row.setAttribute('data-ag-trail-key', item.key);
+                row.setAttribute('data-ag-no-i18n', '1');
+                row.setAttribute('data-ag-plugin-ui', '1');
+                st.trailEl.appendChild(row);
+              }
+              if (row.textContent !== item.text) row.textContent = item.text;
+            }
+          }
+        }
       }
 
       for (const inst of activeCanvases) {
@@ -1168,9 +1296,23 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
         statusEl.appendChild(metaEl);
         statusEl.appendChild(verbEl);
         host.appendChild(statusEl);
+
+        const trailEl = document.createElement('div');
+        trailEl.setAttribute('data-ag-claude-trail', '1');
+        trailEl.setAttribute('data-ag-no-i18n', '1');
+        trailEl.setAttribute('data-ag-plugin-ui', '1');
+        host.appendChild(trailEl);
+
         host.setAttribute('data-ag-claude-live', '1');
 
-        loadingStateMap.set(host, { startedAt: wallNow, metaEl, verbEl, spinner: sp });
+        loadingStateMap.set(host, {
+          startedAt: wallNow,
+          metaEl,
+          verbEl,
+          trailEl,
+          lastTrailSig: '',
+          spinner: sp
+        });
       }
     }
 
@@ -1256,7 +1398,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       activeCanvases.clear();
       const el = document.getElementById(STYLE_ID);
       if (el) el.remove();
-      const injectedStatus = document.querySelectorAll('[data-ag-claude-status="1"]');
+      const injectedStatus = document.querySelectorAll('[data-ag-claude-status="1"], [data-ag-claude-trail="1"]');
       for (let i = 0; i < injectedStatus.length; i++) {
         const host = injectedStatus[i].parentElement;
         if (host) host.removeAttribute('data-ag-claude-live');
