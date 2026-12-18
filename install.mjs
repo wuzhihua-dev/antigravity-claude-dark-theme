@@ -161,13 +161,15 @@ function applyUserPayload() {
       ...(payloadCfg.modules || {}),
       ...(existingCfg.modules || {}),
       i18n: false,
+      metrics: false,
+      metricsOfficialBtn: false,
       quotaBar: false,
       customCss: true,
       customJs: true
     }
   };
 
-  log(`${DRY_RUN ? '[dry-run] ' : ''}Merge ${dstCfgPath} (preset="native", customJs=true, quotaBar=false)`);
+  log(`${DRY_RUN ? '[dry-run] ' : ''}Merge ${dstCfgPath} (preset="native", customJs=true, metrics=false, quotaBar=false)`);
   if (!DRY_RUN) {
     fs.writeFileSync(dstCfgPath, JSON.stringify(mergedCfg, null, 2) + '\n', 'utf8');
   }

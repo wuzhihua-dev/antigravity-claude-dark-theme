@@ -8,8 +8,8 @@
   "contextLimit": 256000,
   "modules": {
     "i18n": false,
-    "metrics": true,
-    "metricsOfficialBtn": true,
+    "metrics": false,
+    "metricsOfficialBtn": false,
     "quotaBar": false,
     "tokenAnalytics": true,
     "perfShield": true,
