@@ -1401,7 +1401,236 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     startLoopIfNeeded();
   }
 
+  // ============================================================================
+  // 侧栏对话「创建顺序防跳位锁」（Codex 风格：新对话排最顶，老对话发消息绝不再跳位）
+  // - 仅在同一分组的既有 translateY 槽位内重排坐标，不改 React DOM、不动 Pinned 区
+  // - 拖拽期间自动暂停，手动拖拽落位后自动更新并记住你的新顺序
+  // ============================================================================
+  const ORDER_STORAGE_KEY = 'ag_claude_sidebar_created_order_v1';
+  let sidebarOrderStore = null;
+
+  function loadSidebarOrderStore() {
+    if (sidebarOrderStore) return sidebarOrderStore;
+    try {
+      const raw = localStorage.getItem(ORDER_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.ranks && typeof parsed.ranks === 'object') {
+          sidebarOrderStore = {
+            minRank: Number.isFinite(parsed.minRank) ? parsed.minRank : 0,
+            nextInit: Number.isFinite(parsed.nextInit) ? parsed.nextInit : 0,
+            seeded: !!parsed.seeded,
+            ranks: parsed.ranks
+          };
+          return sidebarOrderStore;
+        }
+      }
+    } catch (e) {}
+    sidebarOrderStore = { minRank: 0, nextInit: 0, seeded: false, ranks: {} };
+    return sidebarOrderStore;
+  }
+
+  function saveSidebarOrderStore() {
+    if (!sidebarOrderStore) return;
+    try {
+      localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(sidebarOrderStore));
+    } catch (e) {}
+  }
+
+  function parseTranslateY(el) {
+    const inline = el.style && el.style.transform ? el.style.transform : '';
+    const m1 = inline.match(/translateY\(([-\d.]+)px\)/);
+    if (m1) return parseFloat(m1[1]);
+    const cs = getComputedStyle(el).transform;
+    const m2 = cs && cs.match(/matrix\([^,]+,[^,]+,[^,]+,[^,]+,[^,]+,\s*([-\d.]+)\)/);
+    return m2 ? parseFloat(m2[1]) : NaN;
+  }
+
+  let isApplyingSidebarOrder = false;
+  let sidebarDragActive = false;
+  let sidebarDragStartY = 0;
+  let sidebarDragMoved = false;
+  let sidebarDragAdoptTimer = null;
+
+  function onSidebarPointerDown(e) {
+    if (!e || !e.target || typeof e.target.closest !== 'function') return;
+    if (!e.target.closest('[data-sidebar-scroll-container="true"] [data-sidebar-row-id]')) return;
+    sidebarDragActive = true;
+    sidebarDragStartY = e.clientY;
+    sidebarDragMoved = false;
+  }
+
+  function onSidebarPointerMove(e) {
+    if (!sidebarDragActive) return;
+    if (Math.abs(e.clientY - sidebarDragStartY) > 6) {
+      sidebarDragMoved = true;
+    }
+  }
+
+  function adoptDraggedOrderFromDom() {
+    const scroll = document.querySelector('[data-sidebar-scroll-container="true"]');
+    const inner = scroll && scroll.firstElementChild;
+    if (!inner) return;
+    const store = loadSidebarOrderStore();
+    const bySec = new Map();
+    const children = inner.children;
+    for (let i = 0; i < children.length; i++) {
+      const c = children[i];
+      const rowId = c.getAttribute('data-sidebar-row-id');
+      const secId = c.getAttribute('data-sidebar-section-id');
+      if (!rowId || !secId || secId === 'pinned') continue;
+      const y = parseTranslateY(c);
+      if (!Number.isFinite(y)) continue;
+      if (!bySec.has(secId)) bySec.set(secId, []);
+      bySec.get(secId).push({ rowId, y });
+    }
+    let changed = false;
+    for (const items of bySec.values()) {
+      if (items.length < 2) continue;
+      items.sort((a, b) => a.y - b.y);
+      const ranks = items.map((it) => store.ranks[it.rowId]).filter((v) => Number.isFinite(v));
+      if (ranks.length === items.length) {
+        ranks.sort((a, b) => a - b);
+        for (let i = 0; i < items.length; i++) {
+          if (store.ranks[items[i].rowId] !== ranks[i]) {
+            store.ranks[items[i].rowId] = ranks[i];
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed) saveSidebarOrderStore();
+  }
+
+  function onSidebarPointerUp() {
+    if (!sidebarDragActive) return;
+    const moved = sidebarDragMoved;
+    sidebarDragActive = false;
+    sidebarDragMoved = false;
+    if (moved) {
+      if (sidebarDragAdoptTimer) clearTimeout(sidebarDragAdoptTimer);
+      sidebarDragAdoptTimer = setTimeout(() => {
+        sidebarDragAdoptTimer = null;
+        adoptDraggedOrderFromDom();
+        lockSidebarOrder();
+      }, 260);
+    } else {
+      lockSidebarOrder();
+    }
+  }
+
+  document.addEventListener('pointerdown', onSidebarPointerDown, true);
+  document.addEventListener('pointermove', onSidebarPointerMove, true);
+  document.addEventListener('pointerup', onSidebarPointerUp, true);
+  document.addEventListener('pointercancel', onSidebarPointerUp, true);
+
+  function lockSidebarOrder() {
+    if (isApplyingSidebarOrder || sidebarDragActive) return;
+    const scroll = document.querySelector('[data-sidebar-scroll-container="true"]');
+    const inner = scroll && scroll.firstElementChild;
+    if (!inner) return;
+
+    const store = loadSidebarOrderStore();
+    const bySec = new Map();
+    const allRows = [];
+    const children = inner.children;
+
+    for (let i = 0; i < children.length; i++) {
+      const c = children[i];
+      const rowId = c.getAttribute('data-sidebar-row-id');
+      const secId = c.getAttribute('data-sidebar-section-id');
+      if (!rowId || !secId || secId === 'pinned') continue;
+      const y = parseTranslateY(c);
+      if (!Number.isFinite(y)) continue;
+      const entry = { el: c, rowId, secId, y };
+      allRows.push(entry);
+      if (!bySec.has(secId)) bySec.set(secId, []);
+      bySec.get(secId).push(entry);
+    }
+    if (allRows.length === 0) return;
+
+    let storeDirty = false;
+    if (!store.seeded) {
+      allRows.sort((a, b) => a.y - b.y);
+      for (let i = 0; i < allRows.length; i++) {
+        const id = allRows[i].rowId;
+        if (store.ranks[id] == null) {
+          store.ranks[id] = store.nextInit++;
+          storeDirty = true;
+        }
+      }
+      store.seeded = true;
+      storeDirty = true;
+    } else {
+      // 新出现的对话自动排到最前面（minRank 递减），老对话序号永不变
+      for (let i = 0; i < allRows.length; i++) {
+        const id = allRows[i].rowId;
+        if (store.ranks[id] == null) {
+          store.minRank -= 1;
+          store.ranks[id] = store.minRank;
+          storeDirty = true;
+        }
+      }
+    }
+    if (storeDirty) saveSidebarOrderStore();
+
+    isApplyingSidebarOrder = true;
+    try {
+      for (const items of bySec.values()) {
+        if (items.length < 2) continue;
+        const slots = items.map((it) => it.y).sort((a, b) => a - b);
+        const sorted = items.slice().sort((a, b) => {
+          const ra = store.ranks[a.rowId];
+          const rb = store.ranks[b.rowId];
+          return ra - rb;
+        });
+        for (let i = 0; i < sorted.length; i++) {
+          const targetY = slots[i];
+          const el = sorted[i].el;
+          const desired = `translateY(${targetY}px)`;
+          if (el.style.transform !== desired) {
+            el.style.transform = desired;
+          }
+        }
+      }
+    } finally {
+      isApplyingSidebarOrder = false;
+    }
+  }
+
+  let sidebarStyleObs = null;
+  let sidebarObservedNode = null;
+  let sidebarLockRaf = 0;
+
+  function ensureSidebarObserver() {
+    const scroll = document.querySelector('[data-sidebar-scroll-container="true"]');
+    const inner = scroll && scroll.firstElementChild;
+    if (!inner || inner === sidebarObservedNode) return;
+    if (sidebarStyleObs) {
+      try {
+        sidebarStyleObs.disconnect();
+      } catch (e) {}
+    }
+    sidebarObservedNode = inner;
+    sidebarStyleObs = new MutationObserver(() => {
+      if (isApplyingSidebarOrder || sidebarDragActive) return;
+      if (sidebarLockRaf) return;
+      sidebarLockRaf = requestAnimationFrame(() => {
+        sidebarLockRaf = 0;
+        lockSidebarOrder();
+      });
+    });
+    sidebarStyleObs.observe(inner, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style']
+    });
+  }
+
   scanAndMountSpinners();
+  ensureSidebarObserver();
+  lockSidebarOrder();
 
   let obsRaf = 0;
   const obs = new MutationObserver(() => {
@@ -1409,6 +1638,8 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     obsRaf = requestAnimationFrame(() => {
       obsRaf = 0;
       scanAndMountSpinners();
+      ensureSidebarObserver();
+      lockSidebarOrder();
     });
   });
 
@@ -1421,6 +1652,25 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       try {
         obs.disconnect();
       } catch (e) {}
+      try {
+        if (sidebarStyleObs) sidebarStyleObs.disconnect();
+      } catch (e) {}
+      try {
+        document.removeEventListener('pointerdown', onSidebarPointerDown, true);
+        document.removeEventListener('pointermove', onSidebarPointerMove, true);
+        document.removeEventListener('pointerup', onSidebarPointerUp, true);
+        document.removeEventListener('pointercancel', onSidebarPointerUp, true);
+      } catch (e) {}
+      if (sidebarDragAdoptTimer) {
+        clearTimeout(sidebarDragAdoptTimer);
+        sidebarDragAdoptTimer = null;
+      }
+      if (sidebarLockRaf) {
+        try {
+          cancelAnimationFrame(sidebarLockRaf);
+        } catch (e) {}
+        sidebarLockRaf = 0;
+      }
       if (obsRaf) {
         try {
           cancelAnimationFrame(obsRaf);
