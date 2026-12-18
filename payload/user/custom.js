@@ -98,11 +98,14 @@ body.dark {
   --editor-font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
 
-/* 统一无衬线字体与协调字号（全对话区严格统一 14px，消除大小不一与间距过宽） */
+/* 统一无衬线字体与 macOS 原生标准字重（关键：覆盖 Antigravity 原生 font-weight: 350，防止 PingFang SC 掉档成 300 细体） */
 html[data-ag-theme-mode="dark"] body,
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"],
-html[data-ag-theme-mode="dark"] [data-testid="user-message-content"] {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif !important;
+html[data-ag-theme-mode="dark"] [data-testid="user-message-content"],
+html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"],
+html[data-ag-theme-mode="dark"] [data-testid="sidebar-navigation-items"] {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif !important;
+  font-weight: 400 !important;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -125,7 +128,9 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-view"] .shimmer-text-
 html[data-ag-theme-mode="dark"] [data-testid="changed-files-card"],
 html[data-ag-theme-mode="dark"] [data-testid="changed-files-card"] span,
 html[data-ag-theme-mode="dark"] [data-testid="agent-input-box"] [contenteditable="true"] {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif !important;
   font-size: 14px !important;
+  font-weight: 400 !important;
   line-height: 1.68 !important;
 }
 
@@ -207,12 +212,16 @@ html[data-ag-theme-mode="dark"] [data-testid="agent-response"] li {
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre,
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre code {
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   font-size: 13px !important;
+  font-weight: 400 !important;
   line-height: 1.55 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] :not(pre) > code {
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   font-size: 12.5px !important;
+  font-weight: 400 !important;
   line-height: 1.4 !important;
 }
 
@@ -220,7 +229,9 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"],
 html[data-ag-theme-mode="dark"] .agy-sidebar-raised,
 html[data-ag-theme-mode="dark"] [data-testid="sidebar-navigation-items"] a,
 html[data-ag-theme-mode="dark"] [data-testid="sidebar-navigation-items"] button {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif !important;
   font-size: 13px !important;
+  font-weight: 400 !important;
 }
 
 /* 左侧栏：纯中性石墨黑 #1E1F1F + 柔和 1px #2B2B2C 竖线 */
