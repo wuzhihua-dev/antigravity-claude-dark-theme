@@ -20,8 +20,8 @@
   const STYLE_ID = 'ag-user-claude-dark-theme';
   const checkSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">' +
-    '<circle cx="8" cy="8" r="7" fill="#A3A3A5"/>' +
-    '<path d="M5 8.2L7.1 10.3L11.2 5.9" stroke="#181818" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle cx="8" cy="8" r="7" fill="#85858A"/>' +
+    '<path d="M5.1 8.2L7.1 10.2L11.0 6.0" stroke="#181818" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
     '</svg>';
   const checkUrl = `url("data:image/svg+xml,${encodeURIComponent(checkSvg)}")`;
 
@@ -341,20 +341,25 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"] [data-t
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan"] {
-  background-color: #181818 !important;
-  border: 1px solid #272729 !important;
+  background-color: rgba(255, 255, 255, 0.018) !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
   border-radius: 12px !important;
-  padding: 13px 16px !important;
-  margin: 10px 0 !important;
+  padding: 12px 16px !important;
+  margin: 8px 0 !important;
   box-shadow: none !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan"] > ol {
-  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 9px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] {
-  gap: 9px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 10px !important;
+  align-items: center !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] > span:first-child > svg,
@@ -374,39 +379,39 @@ html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="done
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="done"] > span:nth-child(2) {
-  color: #8E8E90 !important;
+  color: #96969A !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="in_progress"] > span:first-child::before {
   content: "" !important;
   display: block !important;
-  width: 13px !important;
-  height: 13px !important;
+  width: 14px !important;
+  height: 14px !important;
   border-radius: 9999px !important;
-  border: 1.5px solid #404042 !important;
-  border-top-color: #E2E2E4 !important;
-  border-right-color: #B4B4B6 !important;
+  border: 1.5px solid #3C3C40 !important;
+  border-top-color: #DCDCE0 !important;
+  border-right-color: #9A9A9E !important;
   animation: ag-claude-plan-spin 2.0s linear infinite !important;
   box-sizing: border-box !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="in_progress"] > span:nth-child(2) {
-  color: #F2F2F2 !important;
+  color: #ECECED !important;
   font-weight: 500 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="pending"] > span:first-child::before {
   content: "" !important;
   display: block !important;
-  width: 13px !important;
-  height: 13px !important;
+  width: 14px !important;
+  height: 14px !important;
   border-radius: 9999px !important;
-  border: 1.5px dashed #5C5C5F !important;
+  border: 1.4px dashed #5A5A5E !important;
   box-sizing: border-box !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="pending"] > span:nth-child(2) {
-  color: #8E8E90 !important;
+  color: #96969A !important;
 }
 
 /* Markdown 代码块、表格、引用块 */
