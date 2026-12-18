@@ -157,7 +157,11 @@ html[data-ag-theme-mode="dark"] [data-testid="agent-response"] a:hover {
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"],
-html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] span,
+html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] span {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+
 html[data-ag-theme-mode="dark"] [data-testid="worked-for-collapsible"],
 html[data-ag-theme-mode="dark"] [data-testid="tool-group-collapsible"],
 html[data-ag-theme-mode="dark"] [data-testid="tool-group-elapsed"],
@@ -165,7 +169,7 @@ html[data-ag-theme-mode="dark"] [data-step-list="true"] button,
 html[data-ag-theme-mode="dark"] [data-step-list="true"] span,
 html[data-ag-theme-mode="dark"] [data-testid="conversation-view"] .animate-shimmer-text,
 html[data-ag-theme-mode="dark"] [data-testid="conversation-view"] .shimmer-text-content {
-  line-height: 1.48 !important;
+  line-height: 1.45 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] h1 {
@@ -341,25 +345,40 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"] [data-t
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan"] {
-  background-color: rgba(255, 255, 255, 0.018) !important;
+  background-color: transparent !important;
   border: 1px solid rgba(255, 255, 255, 0.075) !important;
-  border-radius: 12px !important;
-  padding: 12px 16px !important;
-  margin: 8px 0 !important;
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  margin: 6px 0 !important;
   box-shadow: none !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan"] > ol {
+  display: flex !important;
+  flex-direction: column !important;
   padding: 0 !important;
   margin: 0 !important;
-  gap: 9px !important;
+  gap: 6px !important;
 }
 
+html[data-ag-theme-mode="dark"] [data-testid="step-plan"] > ol > li,
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] {
   padding: 0 !important;
   margin: 0 !important;
-  gap: 10px !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  min-height: 20px !important;
+  gap: 8px !important;
   align-items: center !important;
+}
+
+html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] > span:first-child {
+  width: 14px !important;
+  height: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] > span:first-child > svg,
@@ -370,8 +389,8 @@ html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] > span:first-chil
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="done"] > span:first-child::before {
   content: "" !important;
   display: block !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 13px !important;
+  height: 13px !important;
   background-image: ${checkUrl} !important;
   background-size: contain !important;
   background-repeat: no-repeat !important;
@@ -385,8 +404,8 @@ html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="done
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="in_progress"] > span:first-child::before {
   content: "" !important;
   display: block !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 13px !important;
+  height: 13px !important;
   border-radius: 9999px !important;
   border: 1.5px solid #3C3C40 !important;
   border-top-color: #DCDCE0 !important;
@@ -403,8 +422,8 @@ html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="in_p
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="pending"] > span:first-child::before {
   content: "" !important;
   display: block !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: 13px !important;
+  height: 13px !important;
   border-radius: 9999px !important;
   border: 1.4px dashed #5A5A5E !important;
   box-sizing: border-box !important;
