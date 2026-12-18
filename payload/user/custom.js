@@ -418,11 +418,19 @@ html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre {
   box-shadow: none !important;
 }
 
+html[data-ag-theme-mode="dark"] .agy-md-table,
+html[data-ag-theme-mode="dark"] .md-table-frame {
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] table,
 html[data-ag-theme-mode="dark"] .md-table-el {
   border-collapse: collapse !important;
   width: 100% !important;
-  margin: 12px 0 !important;
+  margin: 4px 0 !important;
   background: transparent !important;
 }
 
