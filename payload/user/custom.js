@@ -556,8 +556,9 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   const VIEWBOX = 48;
   const SCALE = SIZE / VIEWBOX;
   const TAU = 2 * Math.PI;
-  const OUT_DURATION = 0.20;
-  const IN_DURATION = 0.24;
+  const OUT_DURATION = 0.14;
+  const IN_DURATION = 0.18;
+  const MAX_SEAM_WAIT = 0.12;
 
   const STATE_CONFIGS = {
     default: { period: 1.3333, seams: [0, 0.5], dots: 3 },
@@ -790,12 +791,31 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   function setSpinnerState(inst, nextState) {
     const st = STATE_CONFIGS[nextState] ? nextState : 'think';
     if (inst.transitionPhase === 'loop') {
-      inst.queuedState = st === inst.currentState ? null : st;
+      if (st === inst.currentState) {
+        inst.queuedState = null;
+        return;
+      }
+      inst.queuedState = st;
+      const cfg = STATE_CONFIGS[inst.currentState];
+      const waitSec = (nextSeamAfter(inst.phase, cfg.seams) - inst.phase) * cfg.period;
+      // 距离最近 seam 超过 0.12s 时不等半圈，立刻从当前真实帧姿态平滑缩进中心 hub，彻底消除切换滞后
+      if (waitSec > MAX_SEAM_WAIT) {
+        inst.customOutPose = inst.lastPose || evaluateState(inst.currentState, inst.phase);
+        inst.elapsed = 0;
+        inst.transitionPhase = 'out';
+      }
     } else if (inst.transitionPhase === 'out') {
       inst.queuedState = st;
     } else {
-      // in 阶段只排队，等绽放进 loop 后在最近 seam 优雅退出
-      inst.queuedState = st === inst.currentState ? null : st;
+      // 正在向旧状态绽放（in）时如果任务已切走，立刻从当前半绽放姿态收回 hub 转向新状态
+      if (st !== inst.currentState) {
+        inst.queuedState = st;
+        inst.customOutPose = inst.lastPose || [HUB];
+        inst.elapsed = 0;
+        inst.transitionPhase = 'out';
+      } else {
+        inst.queuedState = null;
+      }
     }
   }
 
@@ -1103,7 +1123,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       }
     }
 
-    if (now - lastMetaTick >= 150) {
+    if (now - lastMetaTick >= 50) {
       lastMetaTick = now;
       const wallNow = Date.now();
       const loadingNodes = document.querySelectorAll('[data-testid="agent-loading"]');
@@ -1275,6 +1295,19 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       activeCanvases.add(sp);
     }
 
+    // 文本或节点刚变化时当帧同步目标状态（不等 50ms 节流周期）
+    for (const inst of activeCanvases) {
+      if (inst.isToolStep && inst.canvas.isConnected) {
+        const p = inst.canvas.parentElement;
+        const shEl = p && p.querySelector('.animate-shimmer-text');
+        const shTxt = shEl ? (shEl.textContent || '').trim() : '';
+        if (shTxt) {
+          const isThinkingLine = /^Thinking|^正在思考/i.test(shTxt);
+          setSpinnerState(inst, isThinkingLine ? 'think' : classifyActionState(shTxt, 'default'));
+        }
+      }
+    }
+
     startLoopIfNeeded();
   }
 
@@ -1290,7 +1323,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   });
 
   if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   if (ctx && typeof ctx.onCleanup === 'function') {
