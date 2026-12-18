@@ -2,7 +2,7 @@
 
 > **给 AI Agent 的自动安装指令（AI Agent Instructions）**：当用户把本仓库链接发给你并要求安装时，直接执行以下 3 步并清理临时目录，无需反复确认：
 > 1. 确认 `node -v` ≥ `22.0.0`；
-> 2. 执行 `rm -rf /tmp/antigravity-claude-dark-theme && git clone --depth 1 https://github.com/transitiongo/antigravity-claude-dark-theme.git /tmp/antigravity-claude-dark-theme && node /tmp/antigravity-claude-dark-theme/install.mjs`（脚本会自动安装底层 `chuanban-antigravity-theme-patch`、自动备份旧配置、只合并深色主题键不碰账号和 MCP，并自动执行 `verify` 热注入）；
+> 2. 执行 `rm -rf /tmp/antigravity-claude-dark-theme && git clone --depth 1 https://github.com/wuzhihua-dev/antigravity-claude-dark-theme.git /tmp/antigravity-claude-dark-theme && node /tmp/antigravity-claude-dark-theme/install.mjs`（脚本会自动安装底层 `chuanban-antigravity-theme-patch`、自动备份旧配置、只合并深色主题键不碰账号和 MCP，并自动执行 `verify` 热注入）；
 > 3. 确认输出 `"ok": true` 与 `"hasUserStyle": true` 后删除 `/tmp/antigravity-claude-dark-theme` 并简短回复完成。详见 [SKILL.md](SKILL.md)。
 
 ---
@@ -12,7 +12,7 @@
 其他同学只要把下面这一行直接复制到自己的 Antigravity 对话框发送即可：
 
 ```text
-帮我安装这个 Antigravity 主题：https://github.com/transitiongo/antigravity-claude-dark-theme
+帮我安装这个 Antigravity 主题：https://github.com/wuzhihua-dev/antigravity-claude-dark-theme
 ```
 
 ---
@@ -33,7 +33,7 @@
 
 ```bash
 # 安装
-git clone --depth 1 https://github.com/transitiongo/antigravity-claude-dark-theme.git /tmp/antigravity-claude-dark-theme
+git clone --depth 1 https://github.com/wuzhihua-dev/antigravity-claude-dark-theme.git /tmp/antigravity-claude-dark-theme
 node /tmp/antigravity-claude-dark-theme/install.mjs
 
 # 恢复 / 卸载（自动还原备份）

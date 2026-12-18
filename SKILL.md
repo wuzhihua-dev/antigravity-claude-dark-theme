@@ -11,7 +11,7 @@ When the user shares this repository URL and asks you to install or apply this t
 2. Clone this repository to a temporary directory and run the bundled zero-dependency installer:
    ```bash
    rm -rf /tmp/antigravity-claude-dark-theme && \
-   git clone --depth 1 https://github.com/transitiongo/antigravity-claude-dark-theme.git /tmp/antigravity-claude-dark-theme && \
+   git clone --depth 1 https://github.com/wuzhihua-dev/antigravity-claude-dark-theme.git /tmp/antigravity-claude-dark-theme && \
    node /tmp/antigravity-claude-dark-theme/install.mjs
    ```
    - `install.mjs` automatically installs `chuanban-antigravity-theme-patch` if missing, backs up existing `user/*` and dark theme seeds, merges only theme-related keys (never touching accounts, plugins, or MCP configs), and runs `install.mjs verify` to hot-inject immediately.
