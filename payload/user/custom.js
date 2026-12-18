@@ -1,13 +1,15 @@
 /**
- * user/custom.js — Claude Code Desktop Dark Theme + Retina Canvas Spring-Physics Spinner
+ * user/custom.js — Claude Code Desktop Dark Theme + CornerDots 6-State Retina Canvas Spinner
  * - 配色与布局：左侧栏 #1E1F1F / 竖线 #353536 / 选中 #363637 / 通栏主画布 #181818 / 顶栏底线 #2A2A2B
- * - 字号实测对齐 Claude Desktop：全对话区统一 16px / 代码 14.5px / 侧栏 14px
- * - 规划卡片：实心灰勾（done）/ 旋转细圆环（in_progress）/ 虚线圆环（pending）
- * - 加载动画：Retina 高清 <canvas> 单粒子系统 + 帧率无关阻尼弹簧物理 + 真实 3D 透视投影与 Z 排序（零 DOM 逐帧改写、零图层交叉淡入淡出）：
- *   1) 2x2 四点欠阻尼弹簧对角穿心互换（/ 与 \ 交替，自然微过冲回稳 + 克制停顿）
- *   2) 向心融合为单点种子 -> 同一组粒子自然萌发过渡
- *   3) 3 点真 3D 透视轨道（4:1 真实近大远小景深比 + Z 轴遮挡排序）
- *   4) 3 点水平正弦穿梭波浪 + 轻柔三角下沉
+ * - 统一协调字号：全对话区统一 14px / 代码 13px / 左侧栏 13px
+ * - 规划卡片：实心灰勾（done）/ 2.0s 沉稳细圆环（in_progress）/ 虚线圆环（pending）
+ * - 6 形态动效（1:1 移植自 sentacraft/corner-dots，16x16 Retina Canvas + seam -> out -> hub -> in -> loop 状态机）：
+ *   1) think   : 思考、等第一个回复（3 点俯仰 3D 陀螺环）
+ *   2) default : 输出文字、无具体类别（3 点水平景深呼吸）
+ *   3) read    : 读文件、搜索代码（3 点 60° 星形穿心缩放）
+ *   4) search  : 联网搜索（3 点水平旋转木马）
+ *   5) code    : 运行命令（4 点正方形弧线对角互换）
+ *   6) write   : 改文件（3 点弹性挤压拉伸双连跳）
  */
 
 (function () {
