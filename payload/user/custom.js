@@ -302,6 +302,21 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"]:hover:n
   background-color: #282829 !important;
 }
 
+/* 隐藏侧栏离线远端设备占位：交由虚拟列表自身 ResizeObserver 零高度折叠，绝不手动篡改其他分区 translateY */
+[data-ag-hidden-offline="1"] {
+  height: 0 !important;
+  min-height: 0 !important;
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* 左侧栏运行中状态：极简呼吸圆点 */
 @keyframes ag-claude-sidebar-dot-pulse {
   0%, 100% {
@@ -1453,6 +1468,19 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   let sidebarDragSecId = null;
   let sidebarDragAdoptTimer = null;
 
+  // 隐藏侧栏中已离线的远端设备占位（如 "<host> · Offline" / "Its projects appear when it reconnects."）
+  function isOfflineComputerItem(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.getAttribute('data-sidebar-row-id')) return false;
+    if (el.querySelector && el.querySelector('[data-testid="conversation-row-sidebar"]')) return false;
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!txt || txt.length > 260) return false;
+    if (/[·•]\s*(This computer|此电脑)/i.test(txt)) return false;
+    if (/Its projects appear when it reconnects\.?/i.test(txt)) return true;
+    if (/[·•]\s*(Offline|离线)\s*$/i.test(txt)) return true;
+    return false;
+  }
+
   function onSidebarPointerDown(e) {
     if (!e || !e.target || typeof e.target.closest !== 'function') return;
     const row = e.target.closest('[data-sidebar-scroll-container="true"] [data-sidebar-row-id]');
@@ -1561,6 +1589,18 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     let lastNonRowBottom = NaN;
     for (let i = 0; i < orderedChildren.length; i++) {
       const { el: c, vIdx } = orderedChildren[i];
+      if (isOfflineComputerItem(c)) {
+        if (c.style.display === 'none') c.style.display = '';
+        if (c.getAttribute('data-ag-hidden-offline') !== '1') {
+          c.setAttribute('data-ag-hidden-offline', '1');
+        }
+        continue;
+      }
+      if (c.getAttribute('data-ag-hidden-offline') === '1') {
+        c.removeAttribute('data-ag-hidden-offline');
+        if (c.style.display === 'none') c.style.display = '';
+      }
+
       const rowId = c.getAttribute('data-sidebar-row-id');
       const secId = c.getAttribute('data-sidebar-section-id');
       const h = c.offsetHeight || Math.round(c.getBoundingClientRect().height);
@@ -1720,7 +1760,10 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
 
   scanAndMountSpinners();
   ensureSidebarObserver();
-  lockSidebarOrder();
+  sidebarLockRaf = requestAnimationFrame(() => {
+    sidebarLockRaf = 0;
+    lockSidebarOrder();
+  });
 
   let obsRaf = 0;
   const obs = new MutationObserver(() => {
@@ -1785,6 +1828,13 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       const injectedSvgs = document.querySelectorAll('[data-ag-claude-svg="1"], .ag-claude-step-timer');
       for (let i = 0; i < injectedSvgs.length; i++) {
         injectedSvgs[i].remove();
+      }
+      const hiddenOffline = document.querySelectorAll('[data-ag-hidden-offline="1"]');
+      for (let i = 0; i < hiddenOffline.length; i++) {
+        hiddenOffline[i].removeAttribute('data-ag-hidden-offline');
+        if (hiddenOffline[i].style.display === 'none') {
+          hiddenOffline[i].style.display = '';
+        }
       }
     });
   }
