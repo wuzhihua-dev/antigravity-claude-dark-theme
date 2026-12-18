@@ -283,19 +283,19 @@ html[data-ag-theme-mode="dark"] .browser-hole-opaque > .flex-1.min-h-0.flex.flex
   border: none !important;
 }
 
-/* 左侧栏对话行：纯中性圆角胶囊（无外框线） */
+/* 左侧栏对话行：纯中性圆角胶囊（基础态与选中态严格同盒模型，彻底消除切换 1px 跳动） */
 html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"] {
   border-radius: 8px !important;
+  border: none !important;
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-shadow: 0 0 #0000 !important;
   transition: background-color 120ms ease !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"][data-selected="true"] {
   background-color: #303032 !important;
   color: #ECECED !important;
-  box-shadow: none !important;
-  border: none !important;
-  --tw-ring-shadow: 0 0 #0000 !important;
-  --tw-shadow: 0 0 #0000 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"]:hover:not([data-selected="true"]) {
