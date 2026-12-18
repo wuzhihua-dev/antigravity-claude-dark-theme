@@ -37,28 +37,30 @@ body.dark {
   --sidebar: #1E1F1F !important;
   --shell: #181818 !important;
   --vscode-sideBar-background: #1E1F1F !important;
-  --sidebar-secondary: #363637 !important;
-  --sidebar-muted: #292A2A !important;
-  --sidebar-border: #353536 !important;
+  --sidebar-secondary: #303032 !important;
+  --sidebar-muted: #282829 !important;
+  --sidebar-border: #2B2B2C !important;
 
-  --card: #222223 !important;
-  --popover: #242425 !important;
-  --popover-foreground: #ECECEC !important;
-  --glass: #222223 !important;
-  --border: #2A2A2B !important;
-  --card-border: #2A2A2B !important;
-  --card-edge: #2A2A2B !important;
-  --sash-line: #353536 !important;
-  --glass-border: rgba(255, 255, 255, 0.08) !important;
+  --card: #202021 !important;
+  --popover: #222223 !important;
+  --popover-foreground: #E2E2E4 !important;
+  --glass: #202021 !important;
+  --border: #262628 !important;
+  --card-border: #262628 !important;
+  --card-edge: #262628 !important;
+  --sash-line: #2B2B2C !important;
+  --glass-border: rgba(255, 255, 255, 0.07) !important;
 
-  --secondary: rgba(255, 255, 255, 0.07) !important;
-  --muted: rgba(255, 255, 255, 0.045) !important;
+  --secondary: rgba(255, 255, 255, 0.06) !important;
+  --muted: rgba(255, 255, 255, 0.04) !important;
 
-  --foreground: #EAEAEB !important;
-  --vscode-foreground: #EAEAEB !important;
-  --secondary-foreground: #C4C4C5 !important;
-  --muted-foreground: #8C8C8E !important;
-  --placeholder: #727274 !important;
+  --foreground: #DCDCDD !important;
+  --vscode-foreground: #DCDCDD !important;
+  --secondary-foreground: #B8B8BC !important;
+  --muted-foreground: #8A8A8E !important;
+  --placeholder: #6E6E72 !important;
+  --link: #6CA4F8 !important;
+  --color-link: #6CA4F8 !important;
 
   --primary: #D97757 !important;
   --accent: #D97757 !important;
@@ -68,9 +70,9 @@ body.dark {
 
   --onyx-frame: #1E1F1F !important;
   --onyx-well: #1E1F1F !important;
-  --onyx-raised: #252526 !important;
-  --onyx-selected: #363637 !important;
-  --onyx-key: #2A2A2A !important;
+  --onyx-raised: #232324 !important;
+  --onyx-selected: #303032 !important;
+  --onyx-key: #262627 !important;
 
   --syntax-comment: #6E6E72 !important;
   --syntax-punctuation: #A6A6AA !important;
@@ -124,7 +126,29 @@ html[data-ag-theme-mode="dark"] [data-testid="changed-files-card"],
 html[data-ag-theme-mode="dark"] [data-testid="changed-files-card"] span,
 html[data-ag-theme-mode="dark"] [data-testid="agent-input-box"] [contenteditable="true"] {
   font-size: 14px !important;
-  line-height: 1.55 !important;
+  line-height: 1.68 !important;
+}
+
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"],
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] p,
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] li,
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] td {
+  color: #DCDCDD !important;
+}
+
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] strong {
+  color: #ECECED !important;
+  font-weight: 600 !important;
+}
+
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] a {
+  color: #6CA4F8 !important;
+  text-decoration: none !important;
+}
+
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] a:hover {
+  text-decoration: underline !important;
+  text-underline-offset: 2px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"],
@@ -136,30 +160,36 @@ html[data-ag-theme-mode="dark"] [data-step-list="true"] button,
 html[data-ag-theme-mode="dark"] [data-step-list="true"] span,
 html[data-ag-theme-mode="dark"] [data-testid="conversation-view"] .animate-shimmer-text,
 html[data-ag-theme-mode="dark"] [data-testid="conversation-view"] .shimmer-text-content {
-  line-height: 1.45 !important;
+  line-height: 1.48 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] h1 {
+  color: #ECECED !important;
   font-size: 17px !important;
-  line-height: 1.4 !important;
-  margin: 12px 0 6px !important;
+  font-weight: 600 !important;
+  line-height: 1.42 !important;
+  margin: 18px 0 8px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] h2 {
+  color: #ECECED !important;
   font-size: 15.5px !important;
-  line-height: 1.4 !important;
-  margin: 10px 0 5px !important;
+  font-weight: 600 !important;
+  line-height: 1.42 !important;
+  margin: 16px 0 8px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] h3 {
+  color: #EAEAEB !important;
   font-size: 14.5px !important;
+  font-weight: 600 !important;
   line-height: 1.45 !important;
-  margin: 8px 0 4px !important;
+  margin: 14px 0 6px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] p {
   margin-top: 0 !important;
-  margin-bottom: 7px !important;
+  margin-bottom: 10px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] p:last-child {
@@ -168,18 +198,22 @@ html[data-ag-theme-mode="dark"] [data-testid="agent-response"] p:last-child {
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] ul,
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] ol {
-  margin: 5px 0 7px !important;
+  margin: 6px 0 10px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] li {
-  margin: 2px 0 !important;
+  margin: 3px 0 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre,
-html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre code,
-html[data-ag-theme-mode="dark"] [data-testid="agent-response"] code {
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre code {
   font-size: 13px !important;
-  line-height: 1.5 !important;
+  line-height: 1.55 !important;
+}
+
+html[data-ag-theme-mode="dark"] [data-testid="agent-response"] :not(pre) > code {
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"],
@@ -189,16 +223,19 @@ html[data-ag-theme-mode="dark"] [data-testid="sidebar-navigation-items"] button 
   font-size: 13px !important;
 }
 
-/* 左侧栏：纯中性石墨黑 #1E1F1F + 通栏 1px #353536 竖线 */
+/* 左侧栏：纯中性石墨黑 #1E1F1F + 柔和 1px #2B2B2C 竖线 */
 html[data-ag-theme-mode="dark"] .bg-sidebar {
   background-color: #1E1F1F !important;
 }
 
 html[data-ag-theme-mode="dark"] .h-full.w-full.flex.flex-col.pb-2.bg-sidebar {
-  border-right: 1px solid #353536 !important;
+  border-right: 1px solid #2B2B2C !important;
 }
 
-html[data-ag-theme-mode="dark"] .agy-sidebar-raised {
+html[data-ag-theme-mode="dark"] .agy-sidebar-raised,
+html[data-ag-theme-mode="dark"] button.agy-sidebar-raised,
+html[data-ag-theme-mode="dark"] [data-testid="new-conversation-button"] {
+  background: transparent !important;
   background-color: transparent !important;
   box-shadow: none !important;
   border: none !important;
@@ -207,8 +244,10 @@ html[data-ag-theme-mode="dark"] .agy-sidebar-raised {
   border-radius: 8px !important;
 }
 
-html[data-ag-theme-mode="dark"] .agy-sidebar-raised:hover {
-  background-color: #292A2A !important;
+html[data-ag-theme-mode="dark"] .agy-sidebar-raised:hover,
+html[data-ag-theme-mode="dark"] button.agy-sidebar-raised:hover,
+html[data-ag-theme-mode="dark"] [data-testid="new-conversation-button"]:hover {
+  background-color: #282829 !important;
 }
 
 /* 右侧主区域：去除圆角内嵌框与外边距，顶部栏 + 主画布通栏 #181818 */
@@ -218,7 +257,7 @@ html[data-ag-theme-mode="dark"] .browser-hole-opaque {
 
 html[data-ag-theme-mode="dark"] .browser-hole-opaque > .shrink-0 {
   background-color: #181818 !important;
-  border-bottom: 1px solid #2A2A2B !important;
+  border-bottom: 1px solid #252526 !important;
 }
 
 html[data-ag-theme-mode="dark"] .browser-hole-opaque > .flex-1.min-h-0.flex.flex-col {
@@ -236,8 +275,8 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"] {
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"][data-selected="true"] {
-  background-color: #363637 !important;
-  color: #F0F0F0 !important;
+  background-color: #303032 !important;
+  color: #ECECED !important;
   box-shadow: none !important;
   border: none !important;
   --tw-ring-shadow: 0 0 #0000 !important;
@@ -245,7 +284,7 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"][data-se
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"]:hover:not([data-selected="true"]) {
-  background-color: #292A2A !important;
+  background-color: #282829 !important;
 }
 
 /* 左侧栏运行中状态：极简呼吸圆点 */
@@ -292,15 +331,15 @@ html[data-ag-theme-mode="dark"] [data-testid="conversation-row-sidebar"] [data-t
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan"] {
   background-color: #181818 !important;
-  border: 1px solid #2A2A2B !important;
-  border-radius: 10px !important;
-  padding: 11px 14px !important;
-  margin: 6px 0 !important;
+  border: 1px solid #272729 !important;
+  border-radius: 12px !important;
+  padding: 13px 16px !important;
+  margin: 10px 0 !important;
   box-shadow: none !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan"] > ol {
-  gap: 6px !important;
+  gap: 8px !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"] {
@@ -361,9 +400,10 @@ html[data-ag-theme-mode="dark"] [data-testid="step-plan-item"][data-status="pend
 
 /* Markdown 代码块、表格、引用块 */
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] pre {
-  background-color: #181818 !important;
-  border: 1px solid #2A2A2B !important;
+  background-color: #1A1A1B !important;
+  border: 1px solid #272729 !important;
   border-radius: 12px !important;
+  margin: 12px 0 !important;
   box-shadow: none !important;
 }
 
@@ -371,18 +411,19 @@ html[data-ag-theme-mode="dark"] [data-testid="agent-response"] table,
 html[data-ag-theme-mode="dark"] .md-table-el {
   border-collapse: collapse !important;
   width: 100% !important;
+  margin: 12px 0 !important;
   background: transparent !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] thead tr,
 html[data-ag-theme-mode="dark"] .md-table-el thead tr {
-  border-bottom: 1px solid #2A2A2B !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
   background: transparent !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] tbody tr,
 html[data-ag-theme-mode="dark"] .md-table-el tbody tr {
-  border-bottom: 1px solid #242425 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065) !important;
   background: transparent !important;
 }
 
@@ -394,53 +435,57 @@ html[data-ag-theme-mode="dark"] .md-table-el td {
   border-right: none !important;
   border-top: none !important;
   background: transparent !important;
-  padding: 10px 14px 10px 0 !important;
+  padding: 11px 16px 11px 0 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] th,
 html[data-ag-theme-mode="dark"] .md-table-el th {
-  color: #F0F0F0 !important;
+  color: #ECECED !important;
   font-weight: 600 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] blockquote {
   background: transparent !important;
-  color: #A0A0A2 !important;
+  color: #9A9A9E !important;
+  margin: 10px 0 !important;
 }
 
 html[data-ag-theme-mode="dark"] [data-testid="agent-response"] blockquote::before {
-  background-color: #525254 !important;
+  background-color: #464649 !important;
   width: 2.5px !important;
 }
 
-/* 用户消息气泡与底部单层输入框 */
+/* 用户消息气泡与底部单层输入框（对齐 Claude 低噪沉稳质感） */
 html[data-ag-theme-mode="dark"] .agy-user-bubble {
-  background-color: #252526 !important;
+  background-color: #262627 !important;
   box-shadow: none !important;
-  border-radius: 14px !important;
+  border: none !important;
+  border-radius: 16px !important;
 }
 
 html[data-ag-theme-mode="dark"] .agy-user-bubble-frame {
-  background-color: rgba(255, 255, 255, 0.05) !important;
-  border-radius: 15px !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 16px !important;
 }
 
 html[data-ag-theme-mode="dark"] .surface-composer {
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
-  border-radius: 14px !important;
+  border-radius: 16px !important;
 }
 
 html[data-ag-theme-mode="dark"] .surface-composer-card {
-  background-color: #2A2A2A !important;
-  border: 1px solid #3C3C3D !important;
-  border-radius: 14px !important;
+  background-color: #232324 !important;
+  border: 1px solid #333335 !important;
+  border-radius: 16px !important;
   box-shadow: none !important;
 }
 
 html[data-ag-theme-mode="dark"] .surface-composer-card:focus-within {
-  border-color: #505052 !important;
+  border-color: #454548 !important;
   box-shadow: none !important;
 }
 
@@ -525,11 +570,13 @@ html[data-ag-window-hidden="1"] [data-testid="conversation-row-sidebar"] [data-t
   animation-play-state: paused !important;
 }
 
-/* 行内代码胶囊 */
+/* 行内代码胶囊（对齐 Claude 无边框轻透灰底） */
 html[data-ag-theme-mode="dark"] :not(pre) > code {
-  background-color: #2A2A2B !important;
-  border: 1px solid rgba(255, 255, 255, 0.06) !important;
-  color: #DFDFDF !important;
+  background-color: rgba(255, 255, 255, 0.075) !important;
+  border: none !important;
+  border-radius: 5px !important;
+  padding: 1.5px 5.5px !important;
+  color: #D6D6D8 !important;
 }
 `;
 
