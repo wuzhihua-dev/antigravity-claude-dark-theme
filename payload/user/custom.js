@@ -1450,24 +1450,27 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   let sidebarDragActive = false;
   let sidebarDragStartY = 0;
   let sidebarDragMoved = false;
+  let sidebarDragSecId = null;
   let sidebarDragAdoptTimer = null;
 
   function onSidebarPointerDown(e) {
     if (!e || !e.target || typeof e.target.closest !== 'function') return;
-    if (!e.target.closest('[data-sidebar-scroll-container="true"] [data-sidebar-row-id]')) return;
+    const row = e.target.closest('[data-sidebar-scroll-container="true"] [data-sidebar-row-id]');
+    if (!row) return;
     sidebarDragActive = true;
     sidebarDragStartY = e.clientY;
     sidebarDragMoved = false;
+    sidebarDragSecId = row.getAttribute('data-sidebar-section-id') || null;
   }
 
   function onSidebarPointerMove(e) {
     if (!sidebarDragActive) return;
-    if (Math.abs(e.clientY - sidebarDragStartY) > 6) {
+    if (Math.abs(e.clientY - sidebarDragStartY) > 14) {
       sidebarDragMoved = true;
     }
   }
 
-  function adoptDraggedOrderFromDom() {
+  function adoptDraggedOrderFromDom(targetSecId) {
     const scroll = document.querySelector('[data-sidebar-scroll-container="true"]');
     const inner = scroll && scroll.firstElementChild;
     if (!inner) return;
@@ -1479,6 +1482,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       const rowId = c.getAttribute('data-sidebar-row-id');
       const secId = c.getAttribute('data-sidebar-section-id');
       if (!rowId || !secId || secId === 'pinned') continue;
+      if (targetSecId && secId !== targetSecId) continue;
       const y = parseTranslateY(c);
       if (!Number.isFinite(y)) continue;
       if (!bySec.has(secId)) bySec.set(secId, []);
@@ -1488,6 +1492,15 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     for (const items of bySec.values()) {
       if (items.length < 2) continue;
       items.sort((a, b) => a.y - b.y);
+      // 若存在重叠 y（React 尚未完成布局），跳过采纳以免污染序号表
+      let hasCollision = false;
+      for (let i = 1; i < items.length; i++) {
+        if (Math.abs(items[i].y - items[i - 1].y) < 10) {
+          hasCollision = true;
+          break;
+        }
+      }
+      if (hasCollision) continue;
       const ranks = items.map((it) => store.ranks[it.rowId]).filter((v) => Number.isFinite(v));
       if (ranks.length === items.length) {
         ranks.sort((a, b) => a - b);
@@ -1505,13 +1518,15 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   function onSidebarPointerUp() {
     if (!sidebarDragActive) return;
     const moved = sidebarDragMoved;
+    const dragSec = sidebarDragSecId;
     sidebarDragActive = false;
     sidebarDragMoved = false;
+    sidebarDragSecId = null;
     if (moved) {
       if (sidebarDragAdoptTimer) clearTimeout(sidebarDragAdoptTimer);
       sidebarDragAdoptTimer = setTimeout(() => {
         sidebarDragAdoptTimer = null;
-        adoptDraggedOrderFromDom();
+        adoptDraggedOrderFromDom(dragSec);
         lockSidebarOrder();
       }, 260);
     } else {
@@ -1532,17 +1547,39 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
 
     const store = loadSidebarOrderStore();
     const bySec = new Map();
+    const secStartY = new Map();
     const allRows = [];
-    const children = inner.children;
 
-    for (let i = 0; i < children.length; i++) {
-      const c = children[i];
+    // 按虚拟列表 data-index 排序遍历，确保标题总在同组对话行之前
+    const orderedChildren = Array.from(inner.children).map((el, domIdx) => {
+      const rawIdx = el.getAttribute('data-index');
+      const vIdx = rawIdx !== null && rawIdx !== '' ? Number(rawIdx) : NaN;
+      return { el, domIdx, vIdx: Number.isFinite(vIdx) ? vIdx : domIdx };
+    });
+    orderedChildren.sort((a, b) => (a.vIdx !== b.vIdx ? a.vIdx - b.vIdx : a.domIdx - b.domIdx));
+
+    let lastNonRowBottom = NaN;
+    for (let i = 0; i < orderedChildren.length; i++) {
+      const { el: c, vIdx } = orderedChildren[i];
       const rowId = c.getAttribute('data-sidebar-row-id');
       const secId = c.getAttribute('data-sidebar-section-id');
-      if (!rowId || !secId || secId === 'pinned') continue;
+      const h = c.offsetHeight || Math.round(c.getBoundingClientRect().height);
       const y = parseTranslateY(c);
-      if (!Number.isFinite(y)) continue;
-      const entry = { el: c, rowId, secId, y };
+      const safeY = Number.isFinite(y) ? y : 0;
+
+      if (!rowId || !secId) {
+        if (h > 0) lastNonRowBottom = safeY + h;
+        continue;
+      }
+      if (secId === 'pinned') {
+        if (h > 0) lastNonRowBottom = safeY + h;
+        continue;
+      }
+
+      if (!secStartY.has(secId) && Number.isFinite(lastNonRowBottom)) {
+        secStartY.set(secId, lastNonRowBottom);
+      }
+      const entry = { el: c, rowId, secId, vIdx, y: safeY, h: h > 0 ? h : 31 };
       allRows.push(entry);
       if (!bySec.has(secId)) bySec.set(secId, []);
       bySec.get(secId).push(entry);
@@ -1551,7 +1588,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
 
     let storeDirty = false;
     if (!store.seeded) {
-      allRows.sort((a, b) => a.y - b.y);
+      allRows.sort((a, b) => (a.y !== b.y ? a.y - b.y : a.vIdx - b.vIdx));
       for (let i = 0; i < allRows.length; i++) {
         const id = allRows[i].rowId;
         if (store.ranks[id] == null) {
@@ -1562,13 +1599,48 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       store.seeded = true;
       storeDirty = true;
     } else {
-      // 新出现的对话自动排到最前面（minRank 递减），老对话序号永不变
-      for (let i = 0; i < allRows.length; i++) {
-        const id = allRows[i].rowId;
-        if (store.ranks[id] == null) {
-          store.minRank -= 1;
-          store.ranks[id] = store.minRank;
-          storeDirty = true;
+      // 按分组区分「顶部新建对话」与「首次展开/滚动加载的老对话」，既让新对话置顶又不翻转历史顺序
+      for (const items of bySec.values()) {
+        const unseen = [];
+        let maxKnownVIdx = -Infinity;
+        let knownCount = 0;
+        for (let i = 0; i < items.length; i++) {
+          if (store.ranks[items[i].rowId] == null) {
+            unseen.push(items[i]);
+          } else {
+            knownCount++;
+            if (items[i].vIdx > maxKnownVIdx) maxKnownVIdx = items[i].vIdx;
+          }
+        }
+        if (unseen.length === 0) continue;
+        unseen.sort((a, b) => a.vIdx - b.vIdx);
+        if (knownCount === 0) {
+          // 该分组首次展开：按原从上到下顺序登记，避免反转
+          for (let i = 0; i < unseen.length; i++) {
+            store.ranks[unseen[i].rowId] = store.nextInit++;
+            storeDirty = true;
+          }
+        } else {
+          const topNew = [];
+          const bottomOld = [];
+          for (let i = 0; i < unseen.length; i++) {
+            if (unseen[i].vIdx > maxKnownVIdx) {
+              bottomOld.push(unseen[i]);
+            } else {
+              topNew.push(unseen[i]);
+            }
+          }
+          // 新建对话排最顶（逆序递减 minRank 以保持多项相对顺序）
+          for (let i = topNew.length - 1; i >= 0; i--) {
+            store.minRank -= 1;
+            store.ranks[topNew[i].rowId] = store.minRank;
+            storeDirty = true;
+          }
+          // 向下滚动加载的老对话排在底部
+          for (let i = 0; i < bottomOld.length; i++) {
+            store.ranks[bottomOld[i].rowId] = store.nextInit++;
+            storeDirty = true;
+          }
         }
       }
     }
@@ -1576,22 +1648,30 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
 
     isApplyingSidebarOrder = true;
     try {
-      for (const items of bySec.values()) {
-        if (items.length < 2) continue;
-        const slots = items.map((it) => it.y).sort((a, b) => a - b);
+      for (const [secId, items] of bySec.entries()) {
+        if (items.length === 0) continue;
+        // 严格从分组标题底边单调累加分配槽位，绝不复用可能碰撞重复的旧 y 值，从根源杜绝重叠
+        let cursor = secStartY.has(secId)
+          ? secStartY.get(secId)
+          : Math.min.apply(null, items.map((it) => it.y));
         const sorted = items.slice().sort((a, b) => {
           const ra = store.ranks[a.rowId];
           const rb = store.ranks[b.rowId];
-          return ra - rb;
+          return ra !== rb ? ra - rb : a.vIdx - b.vIdx;
         });
         for (let i = 0; i < sorted.length; i++) {
-          const targetY = slots[i];
           const el = sorted[i].el;
-          const desired = `translateY(${targetY}px)`;
+          const desired = `translateY(${cursor}px)`;
           if (el.style.transform !== desired) {
             el.style.transform = desired;
           }
+          cursor += sorted[i].h;
         }
+      }
+      if (sidebarStyleObs) {
+        try {
+          sidebarStyleObs.takeRecords();
+        } catch (e) {}
       }
     } finally {
       isApplyingSidebarOrder = false;
@@ -1612,13 +1692,23 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       } catch (e) {}
     }
     sidebarObservedNode = inner;
-    sidebarStyleObs = new MutationObserver(() => {
+    sidebarStyleObs = new MutationObserver((records) => {
       if (isApplyingSidebarOrder || sidebarDragActive) return;
-      if (sidebarLockRaf) return;
-      sidebarLockRaf = requestAnimationFrame(() => {
-        sidebarLockRaf = 0;
-        lockSidebarOrder();
-      });
+      let relevant = false;
+      for (let i = 0; i < records.length; i++) {
+        const m = records[i];
+        if (m.type === 'childList' && m.target === inner) {
+          relevant = true;
+          break;
+        }
+        if (m.type === 'attributes' && m.target && m.target.parentElement === inner) {
+          relevant = true;
+          break;
+        }
+      }
+      if (!relevant) return;
+      // 在浏览器绘制前的微任务阶段同步纠正坐标，消除一帧跳动或短暂重叠
+      lockSidebarOrder();
     });
     sidebarStyleObs.observe(inner, {
       childList: true,
