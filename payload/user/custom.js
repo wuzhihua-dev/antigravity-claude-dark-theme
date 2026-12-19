@@ -1145,7 +1145,7 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
   function classifyToolName(toolName) {
     const n = String(toolName || '').trim().toLowerCase();
     if (!n || n === 'update_focus' || n === 'update_steps') return null;
-    if (/^(search_web|web_search|read_url_content|fetch_url|browse_web)$|web_search|search_web/.test(n)) return 'search';
+    if (/^(search_web|web_search|read_url_content|fetch_url|browse_web|open_browser_url)$|web_search|search_web|^browser_/.test(n)) return 'search';
     if (/^(read_file|view_file|view_file_outline|view_code_item|grep_search|find_by_name|list_dir|list_resources|read_resource|search_marketplace|glob|grep|ripgrep)$/.test(n)) {
       return 'read';
     }
@@ -1155,15 +1155,17 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     if (/^(run_command|command_status|send_command_input|run_workflow|execute_command|bash|shell)$/.test(n)) {
       return 'code';
     }
-    return 'default';
+    // 未识别的工具（如 invoke_subagent、MCP 工具等）返回 null，交给文案分类兜底，避免返回 truthy 的 'default' 覆盖文案分类并引发状态打架
+    return null;
   }
 
   // 文案兜底映射（与 Claude 原版 6 态严格对齐）
   function classifyActionState(text, fallback) {
+    const fb = fallback === undefined ? 'default' : fallback;
     const s = String(text || '').trim();
-    if (!s) return fallback || 'default';
-    // 1) 联网搜索 -> search
-    if (/\b(web|internet|online|google|url|http|fetch\w*|brows\w*|search_web)\b|联网|网页|网上搜|搜索引擎/i.test(s)) return 'search';
+    if (!s) return fb;
+    // 1) 联网搜索 / 浏览器 -> search
+    if (/\b(web|internet|online|google|url|http|fetch\w*|brows\w*|search_web)\b|联网|网页|网上搜|搜索引擎|浏览器/i.test(s)) return 'search';
     // 2) 改文件 -> write
     if (/\b(edit\w*|writ\w*|wrote|patch\w*|modif\w*|rewrit\w*|save file|create file|update file)\b|改文件|写文件|写入|修改文件|编辑文件/i.test(s)) return 'write';
     // 3) 读文件、搜索代码 -> read
@@ -1173,7 +1175,16 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     // 5) 思考、等第一个回复 -> think
     if (/\b(think\w*|reason\w*|ponder\w*|plan\w*|prepar\w*)\b|思考|规划|准备/i.test(s)) return 'think';
     // 6) 输出文字、无具体类别 -> default
-    return fallback || 'default';
+    return fb;
+  }
+
+  // 工具行状态唯一真相来源（供挂载与 50ms 轮询共同调用，彻底杜绝两套逻辑互斥抽风）
+  function resolveToolStepState(shTxt, telemetry) {
+    const trimmed = String(shTxt || '').trim();
+    if (/^Thinking|^正在思考/i.test(trimmed)) return 'think';
+    if (/^Using browser\b|正在使用浏览器/i.test(trimmed)) return 'search';
+    if (telemetry && telemetry.activeToolState) return telemetry.activeToolState;
+    return classifyActionState(trimmed, 'default');
   }
 
   // 跨 React 卸载/重挂的状态接力快照，防止切步骤重新挂载 DOM 时突兀硬切
@@ -1184,34 +1195,42 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     at: 0
   };
 
+  const STATE_SWITCH_DEBOUNCE_MS = 180;
+
   function setSpinnerState(inst, nextState) {
     const st = STATE_CONFIGS[nextState] ? nextState : 'think';
+    const now = performance.now();
+
+    if (st === inst.currentState) {
+      inst.pendingState = null;
+      inst.pendingSince = 0;
+      inst.queuedState = null;
+      return;
+    }
+
+    // 轻量防抖：目标状态需连续稳定 >= 180ms 才提交切换，免疫瞬时 DOM/文案抖动
+    if (inst.pendingState !== st) {
+      inst.pendingState = st;
+      inst.pendingSince = now;
+      return;
+    }
+    if (now - inst.pendingSince < STATE_SWITCH_DEBOUNCE_MS) {
+      return;
+    }
+
     if (inst.transitionPhase === 'loop') {
-      if (st === inst.currentState) {
-        inst.queuedState = null;
-        return;
-      }
       inst.queuedState = st;
       const cfg = STATE_CONFIGS[inst.currentState];
       const waitSec = (nextSeamAfter(inst.phase, cfg.seams) - inst.phase) * cfg.period;
-      // 距离最近 seam 超过 0.12s 时不等半圈，立刻从当前真实帧姿态平滑缩进中心 hub，彻底消除切换滞后
+      // 距离最近 seam 超过 0.12s 时不等半圈，从当前真实帧姿态平滑缩进中心 hub
       if (waitSec > MAX_SEAM_WAIT) {
         inst.customOutPose = inst.lastPose || evaluateState(inst.currentState, inst.phase);
         inst.elapsed = 0;
         inst.transitionPhase = 'out';
       }
-    } else if (inst.transitionPhase === 'out') {
-      inst.queuedState = st;
     } else {
-      // 正在向旧状态绽放（in）时如果任务已切走，立刻从当前半绽放姿态收回 hub 转向新状态
-      if (st !== inst.currentState) {
-        inst.queuedState = st;
-        inst.customOutPose = inst.lastPose || [HUB];
-        inst.elapsed = 0;
-        inst.transitionPhase = 'out';
-      } else {
-        inst.queuedState = null;
-      }
+      // 在 out 或 in 过渡期间绝不中途打断回缩（避免半绽放反复回弹抽风），仅排队等待本段过渡完成
+      inst.queuedState = st;
     }
   }
 
@@ -1302,6 +1321,8 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       dpr,
       currentState: canHandoff ? lastLiveSnapshot.state : target,
       queuedState: canHandoff ? target : null,
+      pendingState: null,
+      pendingSince: 0,
       transitionPhase: canHandoff ? 'out' : 'in',
       phase: canHandoff ? lastLiveSnapshot.phase : 0,
       elapsed: 0,
@@ -1420,7 +1441,12 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       if (s.step.case === 'generic' && s.status === 2) {
         const tn = s.metadata && s.metadata.toolCall && s.metadata.toolCall.name;
         const byTool = classifyToolName(tn);
-        if (byTool) activeToolState = byTool;
+        if (byTool) {
+          activeToolState = byTool;
+        } else {
+          const summary = s.metadata && (s.metadata.toolSummary || s.metadata.toolAction);
+          activeToolState = summary ? classifyActionState(summary, null) : null;
+        }
       }
 
       if (i === steps.length - 1) {
@@ -1550,7 +1576,10 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
           const parts = [];
           if (elapsedSec >= 1) parts.push(formatDuration(elapsedSec));
           if (smoothDisplayTokens > 0) parts.push(formatTokens(smoothDisplayTokens));
-          st.metaEl.textContent = parts.length > 0 ? `${parts.join(' · ')} · ` : '';
+          const nextMeta = parts.length > 0 ? `${parts.join(' · ')} · ` : '';
+          if (st.metaEl.textContent !== nextMeta) {
+            st.metaEl.textContent = nextMeta;
+          }
         }
       }
 
@@ -1560,16 +1589,15 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
           const shEl = p && p.querySelector('.animate-shimmer-text');
           const shTxt = shEl ? shEl.textContent || '' : '';
           const isThinkingLine = /^Thinking|^正在思考/i.test(shTxt.trim());
-          const nextToolState = isThinkingLine
-            ? 'think'
-            : (telemetry.activeToolState || classifyActionState(shTxt, 'default'));
-          setSpinnerState(inst, nextToolState);
+          setSpinnerState(inst, resolveToolStepState(shTxt, telemetry));
           if (!inst.timerEl || !inst.timerEl.isConnected) continue;
           const alreadyHasTime =
             /\b\d+\s*[smh]\b/i.test(shTxt) ||
             /\d+\s*[秒分]/.test(shTxt) ||
             !!(p && p.querySelector('[data-testid="tool-group-elapsed"]'));
 
+          let nextTimerText = '';
+          let nextTimerDisplay = 'none';
           if (isThinkingLine) {
             const pieces = [];
             if (!alreadyHasTime) {
@@ -1580,19 +1608,21 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
               pieces.push(formatTokens(smoothDisplayTokens));
             }
             if (pieces.length > 0) {
-              inst.timerEl.textContent = alreadyHasTime ? `· ${pieces.join(' · ')}` : pieces.join(' · ');
-              inst.timerEl.style.display = '';
-            } else {
-              inst.timerEl.textContent = '';
-              inst.timerEl.style.display = 'none';
+              nextTimerText = alreadyHasTime ? `· ${pieces.join(' · ')}` : pieces.join(' · ');
+              nextTimerDisplay = '';
             }
-          } else if (alreadyHasTime) {
-            inst.timerEl.textContent = '';
-            inst.timerEl.style.display = 'none';
-          } else {
+          } else if (!alreadyHasTime) {
             const sec = Math.floor((wallNow - inst.wallStart) / 1000);
-            inst.timerEl.textContent = sec >= 1 ? formatDuration(sec) : '';
-            inst.timerEl.style.display = sec >= 1 ? '' : 'none';
+            if (sec >= 1) {
+              nextTimerText = formatDuration(sec);
+              nextTimerDisplay = '';
+            }
+          }
+          if (inst.timerEl.textContent !== nextTimerText) {
+            inst.timerEl.textContent = nextTimerText;
+          }
+          if (inst.timerEl.style.display !== nextTimerDisplay) {
+            inst.timerEl.style.display = nextTimerDisplay;
           }
         }
       }
@@ -1660,15 +1690,17 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
     }
 
     const shimmerNodes = document.querySelectorAll('.animate-shimmer-text');
+    let scanTelemetry = null;
     for (let i = 0; i < shimmerNodes.length; i++) {
       const sh = shimmerNodes[i];
       if (sh.closest('[data-testid="agent-loading"]')) continue;
       const parent = sh.parentElement;
       if (!parent) continue;
       if (parent.querySelector('[data-ag-claude-svg="1"]')) continue;
+      if (!scanTelemetry) scanTelemetry = readLiveTurnTelemetry(sh);
       const shTxt = (sh.textContent || '').trim();
       const isThinkingLine = /^Thinking|^正在思考/i.test(shTxt);
-      const initState = classifyActionState(shTxt, isThinkingLine ? 'think' : 'default');
+      const initState = resolveToolStepState(shTxt, scanTelemetry);
       const sp = createCanvasSpinner(initState, true);
       const alreadyHasTime =
         /\b\d+\s*[smh]\b/i.test(shTxt) ||
@@ -1691,15 +1723,15 @@ html[data-ag-theme-mode="dark"] :not(pre) > code {
       activeCanvases.add(sp);
     }
 
-    // 文本或节点刚变化时当帧同步目标状态（不等 50ms 节流周期）
+    // 文本或节点刚变化时使用同一套 resolveToolStepState 同步目标状态（与 tickAll 100% 一致）
     for (const inst of activeCanvases) {
       if (inst.isToolStep && inst.canvas.isConnected) {
         const p = inst.canvas.parentElement;
         const shEl = p && p.querySelector('.animate-shimmer-text');
         const shTxt = shEl ? (shEl.textContent || '').trim() : '';
         if (shTxt) {
-          const isThinkingLine = /^Thinking|^正在思考/i.test(shTxt);
-          setSpinnerState(inst, isThinkingLine ? 'think' : classifyActionState(shTxt, 'default'));
+          if (!scanTelemetry) scanTelemetry = readLiveTurnTelemetry(shEl);
+          setSpinnerState(inst, resolveToolStepState(shTxt, scanTelemetry));
         }
       }
     }
